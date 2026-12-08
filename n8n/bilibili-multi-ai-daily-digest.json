@@ -1,0 +1,638 @@
+{
+  "name": "Bilibili Search & Subtitle -> Multi-AI Daily Digest",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b90f385a-f8bb-4a81-b0a0-9d3f0d3221a1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-base-url",
+              "name": "bili_base_url",
+              "value": "https://YOUR_PUBLIC_TUNNEL_OR_SERVER_URL",
+              "type": "string"
+            },
+            {
+              "id": "cfg-api-key",
+              "name": "bili_api_key",
+              "value": "YOUR_BRIDGE_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "cfg-ai-provider",
+              "name": "ai_provider",
+              "value": "gemini",
+              "type": "string"
+            },
+            {
+              "id": "cfg-ai-model",
+              "name": "ai_model",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-gemini-model",
+              "name": "gemini_model",
+              "value": "gemini-4-hydrogen",
+              "type": "string"
+            },
+            {
+              "id": "cfg-gemini-key",
+              "name": "gemini_api_key",
+              "value": "YOUR_GEMINI_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "cfg-openai-base-url",
+              "name": "openai_base_url",
+              "value": "https://api.openai.com/v1",
+              "type": "string"
+            },
+            {
+              "id": "cfg-openai-model",
+              "name": "openai_model",
+              "value": "gpt-4.1-mini",
+              "type": "string"
+            },
+            {
+              "id": "cfg-openai-key",
+              "name": "openai_api_key",
+              "value": "YOUR_OPENAI_COMPATIBLE_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "cfg-claude-base-url",
+              "name": "claude_base_url",
+              "value": "https://api.anthropic.com/v1",
+              "type": "string"
+            },
+            {
+              "id": "cfg-claude-model",
+              "name": "claude_model",
+              "value": "claude-sonnet-4-20250514",
+              "type": "string"
+            },
+            {
+              "id": "cfg-claude-key",
+              "name": "claude_api_key",
+              "value": "YOUR_ANTHROPIC_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "abfaaff1-2976-40a1-92da-7c7022c0cbf4",
+              "name": "keyword",
+              "value": "={{ (() => { const raw = String($json.query?.keyword || $json.body?.keyword || '').trim().replace(/^[=\\s]+/, ''); if (!raw) return 'Gemini'; const cleaned = raw.replace(/^(?:(?:我想知道|我想看|我想查|我想搜|帮忙|帮我|麻烦|请问|请|给我|替我)\\s*|(?:(?:去|在|到|上)?\\s*(?:B\\s*站|哔哩哔哩)\\s*(?:上|里|上面|里面)?\\s*)|(?:搜一下|搜一搜|搜索(?!引擎)|查一下|查一查|查询|找一下|找一找|看一下|看一看|看看|查看|浏览|讲讲|介绍一下|介绍下|科普一下|科普|聊一聊|聊聊)\\s*|(?:搜|查|看)(?=[\\s「『\\\"“'：:])\\s*|(?:有没有关于|有没有讲|有没有|有关于|关于|讲的是|讲了|讲(?=[A-Za-z0-9「『\\\"“'\\s])|大家怎么评价|大家如何评价|大家对|怎么评价|如何评价|评价一下|评价)\\s*|(?:最近的|最新的|最火的|热门的|最近|最新)\\s*)+/i, '').replace(/\\s*(?:的视频|相关视频|的教程视频|教程视频|测评视频|评测视频|的内容|相关内容|这个工具|这个软件|这个东西|这个项目|多少人玩|有多少人玩|有人玩吗|火不火|怎么样|怎么看|好不好用|好不好|值不值得买|吗|呢|吧|呀|啊)+[？?！!。.]*$/g, '').replace(/(?<!短)视频[？?！!。.]*$/, '').replace(/\\s*的[？?！!。.]*$/, '').replace(/^(?:「(.*)」|『(.*)』|\\\"(.*)\\\"|“(.*)”|'(.*)')$/s, '$1$2$3$4$5').trim(); if (!cleaned) throw new Error(`未能从「${raw}」中提取出有效搜索关键词，请直接传入具体关键词（如 ?keyword=MCP）`); return cleaned; })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f86b178-e0af-4514-a948-fdb63b88e7ea",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.bili_base_url.replace(/\\/+$/, '') }}/bilibili/search?keyword={{ encodeURIComponent($json.keyword) }}&limit=5",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $json.bili_api_key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d1d99f3a-e993-4191-8bc3-eefc48ff9d7f",
+      "name": "Fetch Bilibili Search Videos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.bili_base_url.replace(/\\/+$/, '') }}/bilibili/subtitle/{{ $json.bvid }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.bili_api_key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          }
+        }
+      },
+      "id": "98fb67f1-7c67-4e9f-9612-1374f46a4330",
+      "name": "Fetch Video Subtitles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1104,
+        112
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const hotData = $('Fetch Bilibili Search Videos').first().json;\nconst keyword = ($('Config').first().json.keyword || '').trim() || '(未指定)';\nconst videos = hotData.items || [];\nif (videos.length === 0) {\n  throw new Error(`B 站搜索「${keyword}」没有返回任何结果，已中止。`);\n}\n\nconst subs = $input.all().map((i) => i.json || {});\n\nconst blocks = videos.map((v, idx) => {\n  const s = subs[idx] || null;\n  let detail;\n  if (s && s.error) {\n    detail = '【字幕抓取失败：接口报错或被限流，本条无正文】';\n  } else if (s && s.has_subtitle && s.transcript) {\n    detail = `【字幕】\\n${String(s.transcript).slice(0, 4000)}`;\n  } else if (s && s.has_subtitle === false && s.description) {\n    detail = `【无字幕，仅简介】\\n${String(s.description).slice(0, 800)}`;\n  } else if (s && s.has_subtitle === false) {\n    detail = '【无字幕、无简介，只有标题】';\n  } else {\n    detail = '【未抓取正文】';\n  }\n  return `${idx + 1}. 《${v.title}》\\n   UP主: ${v.author} | 播放: ${v.view ?? '-'} | 点赞: ${v.like ?? '-'} | 弹幕: ${v.danmaku ?? '-'} | 时长: ${v.duration ?? '-'} | BVID: ${v.bvid}\\n${detail}`;\n}).join('\\n\\n');\n\nconst withSub = subs.filter((s) => s && !s.error && s.has_subtitle && s.transcript).length;\nconst failed = subs.filter((s) => s && s.error).length;\n\nconst system_prompt = `你是一名资深的 B 站内容策略分析师与爆款研究专家。你的任务不只是复述视频内容，而是结合 B 站社区文化、弹幕互动与用户情绪，给出有深度、有洞察的分析。\n\n写作与排版规则：\n1. 严格区分「视频事实」与「AI 解读」：只有字幕或简介的视频才能概括具体内容，缺正文的必须注明「仅凭标题，无法确认正文」，但可以在后面单独标注「[AI 推测]」做延伸分析；\n2. 语言生动有网感、观点明确，不要只写空泛套话；\n3. 纯文本输出，禁止使用任何 Markdown 符号（不要井号、星号、下划线、反引号）；\n4. 每个大标题（一、二、三、四、五）必须单独占一行，大段之间空一行；每个数字分点（1. 2. 3.）必须单独另起一行。`;\n\nconst user_prompt = `用户本次搜索关键词为「${keyword}」，共获取前 ${videos.length} 条视频，其中抓到字幕 ${withSub} 条，抓取失败 ${failed} 条。\n\n请输出一份内容充实、有深度洞察的《B 站「${keyword}」深度内容简报》：\n\n一、逐条内容速览与亮点拆解：\n（按 1. 2. 3. 逐条独立成行：先说明核心内容，再点出它吸引观众的亮点/情绪点或表达形式，如二创、玩梗、科普、鬼畜、整活等；缺正文的如实标注）\n\n二、AI 深度解读：为什么会火 & 受众心理分析：\n（结合 B 站社区氛围，深入分析这个话题/梗的传播逻辑、戳中了观众什么情绪或爽点、目前处于萌芽期/爆发二创期还是趋同衰退期）\n\n三、数据表现与形式观察：\n（结合播放、点赞、弹幕与视频时长，对比哪种内容形式更容易引发高互动，指出表现突出或反差明显的一两条样本）\n\n四、避坑与同质化风险提示：\n（分析当前这类内容容易出现的审美疲劳、硬蹭热度或表达雷区）\n\n五、可落地的创作选题灵感（3 条）：\n（按 1. 2. 3. 逐条独立成行，每条必须写清：选题方向 + 拟定标题示例 + 前 5 秒开头钩子/内容切入思路）\n\n【搜索结果与数据】\n${blocks}`;\n\nconst prompt = `${system_prompt}\\n\\n${user_prompt}`;\n\nreturn [{\n  json: { system_prompt, user_prompt, prompt, keyword, video_count: videos.length, subtitle_count: withSub, failed_count: failed },\n}];"
+      },
+      "id": "ee9d4cef-701d-4614-b0b9-ebce25a086bd",
+      "name": "Build AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-gemini",
+                    "leftValue": "={{ ($('Config').first().json.ai_provider || 'gemini').toLowerCase().trim() }}",
+                    "rightValue": "gemini",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "gemini"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-openai",
+                    "leftValue": "={{ ($('Config').first().json.ai_provider || 'gemini').toLowerCase().trim() }}",
+                    "rightValue": "openai",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "openai"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "rule-claude",
+                    "leftValue": "={{ ($('Config').first().json.ai_provider || 'gemini').toLowerCase().trim() }}",
+                    "rightValue": "claude",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "claude"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "3a37d483-fbe8-4db2-ad47-b13ea070cccb",
+      "name": "Switch AI Provider",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1536,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1/interactions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $('Config').first().json.gemini_api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.ai_model || $('Config').first().json.gemini_model, input: $('Build AI Prompt').first().json.prompt }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "9c09aa76-7d34-4f7d-99bb-7da1724cac9f",
+      "name": "Call Gemini Interactions API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.openai_base_url.replace(/\\/+$/, '') }}/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Config').first().json.openai_api_key }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.ai_model || $('Config').first().json.openai_model, temperature: 0.7, max_tokens: 3000, messages: [{ role: 'system', content: $('Build AI Prompt').first().json.system_prompt }, { role: 'user', content: $('Build AI Prompt').first().json.user_prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "339d4dcd-d710-49bb-abc8-889b696c7a4a",
+      "name": "Call OpenAI Compatible API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($('Config').first().json.claude_base_url || 'https://api.anthropic.com/v1').replace(/\\/+$/, '') }}/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $('Config').first().json.claude_api_key }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.ai_model || $('Config').first().json.claude_model, max_tokens: 4096, temperature: 0.7, system: $('Build AI Prompt').first().json.system_prompt, messages: [{ role: 'user', content: $('Build AI Prompt').first().json.user_prompt }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "f97ffac3-4c3a-4a4d-ab9e-f72e4820abf8",
+      "name": "Call Anthropic Claude API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst provider = (cfg.ai_provider || 'gemini').toLowerCase().trim();\nconst resp = $input.first().json;\n\nlet raw = '';\nlet model = resp.model || cfg.ai_model || null;\nconst status = resp.status || resp.stop_reason || resp.choices?.[0]?.finish_reason || null;\n\nif (Array.isArray(resp.steps)) {\n  const texts = [];\n  for (const step of resp.steps) {\n    if (step.type === 'model_output' && Array.isArray(step.content)) {\n      for (const part of step.content) {\n        if (part.type === 'text' && part.text) {\n          texts.push(part.text);\n        }\n      }\n    }\n  }\n  raw = texts.join('\\n').trim();\n  model = model || cfg.gemini_model;\n} else if (Array.isArray(resp.choices)) {\n  const msg = resp.choices[0]?.message;\n  if (typeof msg?.content === 'string') {\n    raw = msg.content.trim();\n  } else if (Array.isArray(msg?.content)) {\n    raw = msg.content\n      .filter((p) => p?.type === 'text' && p?.text)\n      .map((p) => p.text)\n      .join('\\n')\n      .trim();\n  }\n  model = model || cfg.openai_model;\n} else if (Array.isArray(resp.content)) {\n  raw = resp.content\n    .filter((part) => part?.type === 'text' && part?.text)\n    .map((part) => part.text)\n    .join('\\n')\n    .trim();\n  model = model || cfg.claude_model;\n}\n\nconst plain = raw\n  .replace(/^\\s{0,3}#{1,6}\\s*/gm, '')\n  .replace(/\\s*#{1,6}\\s*$/gm, '')\n  .replace(/\\*\\*|__/g, '')\n  .replace(/(^|[^*])\\*([^*\\n]+)\\*/g, '$1$2')\n  .replace(/`{1,3}/g, '')\n  .replace(/^\\s*[-*+]\\s+/gm, '· ')\n  .replace(/^\\s*-{3,}\\s*$/gm, '')\n  .replace(/([^\\n])\\s*([一二三四五六七八九十]+、)/g, '$1\\n\\n$2')\n  .replace(/([：:。！？；;」》])\\s*(\\d+\\.\\s+)/g, '$1\\n$2')\n  .replace(/([^\\n])\\s+(·\\s+)/g, '$1\\n$2')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\n\nreturn [{\n  json: {\n    provider,\n    model,\n    interaction_id: resp.id || null,\n    status,\n    digest: plain,\n  }\n}];"
+      },
+      "id": "20b5035f-8547-4db9-b9ca-1f3706a93f22",
+      "name": "Extract Digest Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "YOUR_WEBHOOK_PATH",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "2841505d-ca31-4901-bd15-a311527e0fd2",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, keyword: $('Config').first().json.keyword, provider: $json.provider, model: $json.model, digest: $json.digest }) }}",
+        "options": {}
+      },
+      "id": "respond-webhook-1",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "=B站「{{ $('Config').first().json.keyword }}」视频简报",
+        "emailType": "text",
+        "message": "={{ $json.digest }}",
+        "options": {}
+      },
+      "id": "de0d448c-d7bc-4141-8e28-f9fcbd87ee89",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        176
+      ],
+      "id": "91e715fc-2df2-4de2-81e9-d8dedb341581",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        912,
+        160
+      ],
+      "id": "c2b78aa9-9c5b-4802-9d40-a72a5d882cdf",
+      "name": "Limit"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Bilibili Search Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Bilibili Search Videos": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Video Subtitles": {
+      "main": [
+        [
+          {
+            "node": "Build AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Switch AI Provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch AI Provider": {
+      "main": [
+        [
+          {
+            "node": "Call Gemini Interactions API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call OpenAI Compatible API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Anthropic Claude API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Gemini Interactions API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Gemini Interactions API": {
+      "main": [
+        [
+          {
+            "node": "Extract Digest Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenAI Compatible API": {
+      "main": [
+        [
+          {
+            "node": "Extract Digest Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Anthropic Claude API": {
+      "main": [
+        [
+          {
+            "node": "Extract Digest Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Digest Text": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Fetch Video Subtitles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

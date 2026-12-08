@@ -1,0 +1,235 @@
+{
+  "name": "Bilibili Hot & Subtitle -> Gemini Daily Digest",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [140, 220]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-1",
+      "name": "Daily 09:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [140, 420]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-base-url",
+              "name": "bili_base_url",
+              "value": "https://YOUR_PUBLIC_TUNNEL_OR_SERVER_URL",
+              "type": "string"
+            },
+            {
+              "id": "cfg-api-key",
+              "name": "bili_api_key",
+              "value": "YOUR_BRIDGE_API_KEY",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-config-1",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [380, 320]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.bili_base_url.replace(/\\/+$/, '') }}/bilibili/hot?ps=5",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $json.bili_api_key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "http-hot-1",
+      "name": "Fetch Bilibili Hot Videos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [620, 320]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.bili_base_url.replace(/\\/+$/, '') }}/bilibili/subtitle/{{ $json.items[0].bvid }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $('Config').first().json.bili_api_key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-subtitle-1",
+      "name": "Fetch Top1 Subtitle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const hotData = $('Fetch Bilibili Hot Videos').first().json;\nconst subData = $input.first().json;\n\nconst topList = (hotData.items || []).map((v, idx) => {\n  return `${idx + 1}. 《${v.title}》 (UP: ${v.author}, 播放: ${v.view}, BVID: ${v.bvid})\\n   链接: ${v.url}`;\n}).join('\\n');\n\nconst descLine = subData.description ? `【榜首视频简介】\\n${subData.description}\\n\\n` : '';\nconst subtitleSection = subData.has_subtitle\n  ? `【榜首视频字幕正文】\\n${subData.transcript}`\n  : `【榜首视频字幕情况】\\n${subData.message || '暂无字幕'}`;\n\nconst prompt = `你是一名 B 站内容分析助手，请基于今天抓取的 B 站热门前 5 条视频以及榜首视频内容，输出一份简洁清晰的《今日 B 站热点简报》：\\n1. 概括当前热门榜的整体主题倾向；\\n2. 提炼榜首视频的核心观点与亮点；\\n3. 给出 2 条适合创作者参考的选题灵感。\\n\\n【今日热门 Top 5】\\n${topList}\\n\\n${descLine}${subtitleSection}`;\n\nreturn [{ json: { prompt } }];"
+      },
+      "id": "code-prompt-1",
+      "name": "Build Gemini Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1/interactions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "YOUR_GEMINI_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gemini-4-hydrogen', input: $json.prompt }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-gemini-1",
+      "name": "Call Gemini Interactions API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1340, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst steps = resp.steps || [];\nconst texts = [];\n\nfor (const step of steps) {\n  if (step.type === 'model_output' && Array.isArray(step.content)) {\n    for (const part of step.content) {\n      if (part.type === 'text' && part.text) {\n        texts.push(part.text);\n      }\n    }\n  }\n}\n\nreturn [{\n  json: {\n    interaction_id: resp.id || null,\n    status: resp.status || null,\n    digest: texts.join('\\n').trim()\n  }\n}];"
+      },
+      "id": "code-extract-1",
+      "name": "Extract Digest Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1580, 320]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 09:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch Bilibili Hot Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Bilibili Hot Videos": {
+      "main": [
+        [
+          {
+            "node": "Fetch Top1 Subtitle",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Top1 Subtitle": {
+      "main": [
+        [
+          {
+            "node": "Build Gemini Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Gemini Prompt": {
+      "main": [
+        [
+          {
+            "node": "Call Gemini Interactions API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Gemini Interactions API": {
+      "main": [
+        [
+          {
+            "node": "Extract Digest Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

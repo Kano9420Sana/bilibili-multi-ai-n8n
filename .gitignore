@@ -1,0 +1,18 @@
+# Environment variables & local secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environment & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Workflow backups & editor files
+*.bak
+*.log
+.DS_Store
+Thumbs.db
