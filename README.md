@@ -1,6 +1,7 @@
 # Bilibili + Multi-AI 工作流模板（FastAPI 微服务 + n8n）
+<img width="1247" height="616" alt="image" src="https://github.com/user-attachments/assets/9d75eb48-f9a4-458a-9f5b-d94ab85dcebc" />
+
 <img width="1440" height="3020" alt="793871eab2f3a3179b87072f27f5cd7c" src="https://github.com/user-attachments/assets/9fb720e2-0dbd-463d-aa6b-8e1a4603d078" />
-<img width="1440" height="3008" alt="4c63b72fed7756b2ec955cb5eb2ff0f6" src="https://github.com/user-attachments/assets/746e84f3-53aa-4102-acdc-1fffe762862d" />
 
 本项目由两部分组成：
 1. **B 站数据微服务（FastAPI + `bilibili-api-python`）**：处理 WBI 签名、Cookie 鉴权、关键词搜索与字幕批量拉取，暴露标准 HTTP JSON 接口。
