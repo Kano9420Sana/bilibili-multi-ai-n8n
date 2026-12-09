@@ -182,6 +182,28 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cred.sessdata, "file-sess")
         self.assertEqual(cred.bili_jct, "file-jct")
 
+    async def test_search_videos_filters_empty_bvid(self) -> None:
+        fake_search = types.SimpleNamespace(
+            SearchObjectType=types.SimpleNamespace(VIDEO="video"),
+            search_by_type=AsyncMock(
+                return_value={
+                    "result": [
+                        {"bvid": "", "title": "无效卡片"},
+                        {"bvid": "BV1valid1", "title": "有效视频1", "author": "UP1", "play": 100},
+                        {"bvid": "BV1valid2", "title": "有效视频2", "author": "UP2", "play": 200},
+                    ]
+                }
+            ),
+        )
+        fake_pkg = types.SimpleNamespace(search=fake_search)
+
+        with patch.dict(sys.modules, {"bilibili_api": fake_pkg}):
+            service = BiliService()
+            res = await service.search_videos(keyword="MCP", limit=2)
+
+        self.assertEqual(res["count"], 2)
+        self.assertEqual([x["bvid"] for x in res["items"]], ["BV1valid1", "BV1valid2"])
+
 
 class WorkflowJsonTests(unittest.TestCase):
     """Ensure the exported n8n workflow files are valid JSON with expected nodes."""

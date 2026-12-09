@@ -131,7 +131,11 @@ class BiliService:
             search_type=type_enum.VIDEO,
             page=page,
         )
-        raw_items = (data.get("result") or [])[:limit]
+        raw_items = [
+            item
+            for item in (data.get("result") or [])
+            if str(item.get("bvid") or "").strip()
+        ][:limit]
         return {
             "keyword": keyword,
             "page": page,
